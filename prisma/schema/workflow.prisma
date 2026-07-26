@@ -1,0 +1,112 @@
+// ---------------------------------------------------------------------------
+// Learning Workflow — missions, goals, reminders, analytics snapshots
+// ---------------------------------------------------------------------------
+
+model WorkflowContextRecord {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @db.VarChar(128)
+  certificationId String    @db.VarChar(128)
+  payload         Json
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([userId, certificationId])
+  @@index([userId])
+  @@index([deletedAt])
+  @@map("workflow_contexts")
+}
+
+model WorkflowDailyMission {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.VarChar(128)
+  missionId String    @db.VarChar(128)
+  date      DateTime  @db.Date
+  payload   Json
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, date])
+  @@unique([missionId])
+  @@index([userId, date(sort: Desc)])
+  @@index([deletedAt])
+  @@map("workflow_daily_missions")
+}
+
+model WorkflowPlanRecord {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @db.VarChar(128)
+  planId          String   @db.VarChar(128)
+  granularity     String   @db.VarChar(16)
+  periodStart     DateTime @db.Date
+  payload         Json
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([planId])
+  @@index([userId, granularity, periodStart(sort: Desc)])
+  @@index([deletedAt])
+  @@map("workflow_plans")
+}
+
+model WorkflowScheduleRecord {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.VarChar(128)
+  type      String   @db.VarChar(32)
+  payload   Json
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, type])
+  @@index([userId])
+  @@index([deletedAt])
+  @@map("workflow_schedules")
+}
+
+model WorkflowGoalRecord {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.VarChar(128)
+  goalId    String    @db.VarChar(128)
+  payload   Json
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([goalId])
+  @@index([userId])
+  @@index([deletedAt])
+  @@map("workflow_goals")
+}
+
+model WorkflowReminderRecord {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.VarChar(128)
+  reminderId String    @db.VarChar(128)
+  payload    Json
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([reminderId])
+  @@index([userId])
+  @@index([deletedAt])
+  @@map("workflow_reminders")
+}
+
+model WorkflowAnalyticsRecord {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @db.VarChar(128)
+  certificationId String    @db.VarChar(128)
+  payload         Json
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([userId, certificationId])
+  @@index([userId])
+  @@index([deletedAt])
+  @@map("workflow_analytics")
+}

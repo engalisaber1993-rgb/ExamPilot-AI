@@ -1,0 +1,92 @@
+// ---------------------------------------------------------------------------
+// AI — conversations, recommendations, weak areas
+// ---------------------------------------------------------------------------
+
+model AIConversation {
+  id         String                @id @default(uuid()) @db.Uuid
+  userId     String                @db.Uuid
+  context    AIConversationContext @default(GENERAL)
+  contextId  String?               @db.Uuid
+  title      String?               @db.VarChar(255)
+  platform   Platform              @default(WEB)
+  deviceId   String?               @db.Uuid
+  isArchived Boolean               @default(false)
+  metadata   Json?
+  deletedAt  DateTime?
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device   Device?   @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  messages AIMessage[]
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([userId, context, contextId])
+  @@index([deletedAt])
+  @@map("ai_conversations")
+}
+
+model AIMessage {
+  id             String        @id @default(uuid()) @db.Uuid
+  conversationId String        @db.Uuid
+  role           AIMessageRole
+  content        String        @db.Text
+  tokenCount     Int?
+  model          String?       @db.VarChar(64)
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+
+  conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+model AIRecommendation {
+  id         String                 @id @default(uuid()) @db.Uuid
+  userId     String                 @db.Uuid
+  type       AIRecommendationType
+  status     AIRecommendationStatus @default(PENDING)
+  resourceType String?              @db.VarChar(32)
+  resourceId String?                @db.Uuid
+  title      String?                @db.VarChar(255)
+  reason     String?                @db.Text
+  score      Decimal?               @db.Decimal(5, 2)
+  expiresAt  DateTime?
+  actedAt    DateTime?
+  metadata   Json?
+  deletedAt  DateTime?
+  createdAt  DateTime               @default(now())
+  updatedAt  DateTime               @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@index([userId, type])
+  @@index([expiresAt])
+  @@map("ai_recommendations")
+}
+
+model WeakArea {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @db.Uuid
+  topicId         String    @db.Uuid
+  weaknessScore   Decimal   @db.Decimal(5, 2)
+  confidenceScore Decimal?  @db.Decimal(5, 2)
+  questionsMissed Int       @default(0)
+  questionsTotal  Int       @default(0)
+  lastAssessedAt  DateTime  @default(now())
+  resolvedAt      DateTime?
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, weaknessScore(sort: Desc)])
+  @@index([userId, resolvedAt])
+  @@map("weak_areas")
+}

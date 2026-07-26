@@ -1,0 +1,153 @@
+// ---------------------------------------------------------------------------
+// Content — files, libraries, community, published resources
+// ---------------------------------------------------------------------------
+
+model UploadedFile {
+  id           String      @id @default(uuid()) @db.Uuid
+  uploaderId   String      @db.Uuid
+  purpose      FilePurpose @default(OTHER)
+  filename     String      @db.VarChar(512)
+  mimeType     String      @db.VarChar(128)
+  sizeBytes    BigInt
+  storageKey   String      @db.VarChar(1024)
+  storageUrl   String?     @db.VarChar(2048)
+  checksum     String?     @db.VarChar(128)
+  width        Int?
+  height       Int?
+  durationSec  Int?
+  metadata     Json?
+  deletedAt    DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  uploader User @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+
+  libraryItems ContentLibraryItem[]
+
+  @@index([uploaderId, purpose])
+  @@index([storageKey])
+  @@index([deletedAt])
+  @@map("uploaded_files")
+}
+
+model ContentLibrary {
+  id             String             @id @default(uuid()) @db.Uuid
+  ownerId        String?            @db.Uuid
+  organizationId String?            @db.Uuid
+  type           ContentLibraryType @default(PERSONAL)
+  slug           String             @db.VarChar(128)
+  visibility     Visibility         @default(PRIVATE)
+  itemCount      Int                @default(0)
+  metadata       Json?
+  deletedAt      DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  owner        User?         @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  translations ContentLibraryTranslation[]
+  items        ContentLibraryItem[]
+
+  @@index([ownerId])
+  @@index([organizationId])
+  @@index([type, visibility])
+  @@index([deletedAt])
+  @@map("content_libraries")
+}
+
+model ContentLibraryTranslation {
+  id               String   @id @default(uuid()) @db.Uuid
+  contentLibraryId String   @db.Uuid
+  locale           Language
+  name             String   @db.VarChar(255)
+  description      String?  @db.Text
+
+  contentLibrary ContentLibrary @relation(fields: [contentLibraryId], references: [id], onDelete: Cascade)
+
+  @@unique([contentLibraryId, locale])
+  @@map("content_library_translations")
+}
+
+model ContentLibraryItem {
+  id               String   @id @default(uuid()) @db.Uuid
+  contentLibraryId String   @db.Uuid
+  uploadedFileId   String?  @db.Uuid
+  resourceType     String?  @db.VarChar(32)
+  resourceId       String?  @db.Uuid
+  sortOrder        Int      @default(0)
+  metadata         Json?
+  createdAt        DateTime @default(now())
+
+  contentLibrary ContentLibrary @relation(fields: [contentLibraryId], references: [id], onDelete: Cascade)
+  uploadedFile   UploadedFile?  @relation(fields: [uploadedFileId], references: [id], onDelete: SetNull)
+
+  @@index([contentLibraryId, sortOrder])
+  @@index([resourceType, resourceId])
+  @@map("content_library_items")
+}
+
+model CommunityContribution {
+  id           String             @id @default(uuid()) @db.Uuid
+  contributorId String            @db.Uuid
+  resourceType String             @db.VarChar(32)
+  resourceId   String?            @db.Uuid
+  status       ContributionStatus @default(SUBMITTED)
+  title        String             @db.VarChar(255)
+  description  String?            @db.Text
+  reviewNotes  String?            @db.Text
+  reviewedAt   DateTime?
+  reviewedBy   String?            @db.Uuid
+  metadata     Json?
+  deletedAt    DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  contributor User @relation(fields: [contributorId], references: [id], onDelete: Cascade)
+
+  @@index([contributorId, status])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([deletedAt])
+  @@map("community_contributions")
+}
+
+model PublishedResource {
+  id           String                @id @default(uuid()) @db.Uuid
+  authorId     String                @db.Uuid
+  type         PublishedResourceType
+  resourceType String                @db.VarChar(32)
+  resourceId   String                @db.Uuid
+  slug         String                @unique @db.VarChar(128)
+  status       ContentStatus         @default(DRAFT)
+  visibility   Visibility            @default(PUBLIC)
+  publishedAt  DateTime?
+  viewCount    Int                   @default(0)
+  metadata     Json?
+  deletedAt    DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  author User @relation("PublishedResourceAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  translations PublishedResourceTranslation[]
+
+  @@index([authorId])
+  @@index([type, status, visibility])
+  @@index([resourceType, resourceId])
+  @@index([publishedAt(sort: Desc)])
+  @@index([deletedAt])
+  @@map("published_resources")
+}
+
+model PublishedResourceTranslation {
+  id                  String   @id @default(uuid()) @db.Uuid
+  publishedResourceId String   @db.Uuid
+  locale              Language
+  title               String   @db.VarChar(255)
+  summary             String?  @db.Text
+
+  publishedResource PublishedResource @relation(fields: [publishedResourceId], references: [id], onDelete: Cascade)
+
+  @@unique([publishedResourceId, locale])
+  @@map("published_resource_translations")
+}

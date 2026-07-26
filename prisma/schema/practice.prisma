@@ -1,0 +1,122 @@
+// ---------------------------------------------------------------------------
+// Practice — mock exams and practice sessions
+// ---------------------------------------------------------------------------
+
+model MockExam {
+  id              String        @id @default(uuid()) @db.Uuid
+  certificationId String        @db.Uuid
+  slug            String        @db.VarChar(128)
+  mode            MockExamMode  @default(STANDARD)
+  status          ContentStatus @default(DRAFT)
+  visibility      Visibility    @default(PUBLIC)
+  questionCount   Int           @default(0)
+  durationMinutes Int?
+  passingScore    Int?
+  sortOrder       Int           @default(0)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  certification Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+
+  translations      MockExamTranslation[]
+  questions         MockExamQuestion[]
+  practiceSessions  PracticeSession[]
+  studySessions     StudySession[]
+  products          Product[]
+  bookmarks         Bookmark[]
+
+  @@unique([certificationId, slug])
+  @@index([certificationId, status])
+  @@index([deletedAt])
+  @@map("mock_exams")
+}
+
+model MockExamTranslation {
+  id          String   @id @default(uuid()) @db.Uuid
+  mockExamId  String   @db.Uuid
+  locale      Language
+  title       String   @db.VarChar(255)
+  description String?  @db.Text
+  instructions String? @db.Text
+
+  mockExam MockExam @relation(fields: [mockExamId], references: [id], onDelete: Cascade)
+
+  @@unique([mockExamId, locale])
+  @@map("mock_exam_translations")
+}
+
+model MockExamQuestion {
+  id         String   @id @default(uuid()) @db.Uuid
+  mockExamId String   @db.Uuid
+  questionId String   @db.Uuid
+  sortOrder  Int      @default(0)
+  points     Int      @default(1)
+  section    String?  @db.VarChar(64)
+  createdAt  DateTime @default(now())
+
+  mockExam MockExam @relation(fields: [mockExamId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([mockExamId, questionId])
+  @@index([mockExamId, sortOrder])
+  @@index([questionId])
+  @@map("mock_exam_questions")
+}
+
+model PracticeSession {
+  id              String              @id @default(uuid()) @db.Uuid
+  userId          String              @db.Uuid
+  mockExamId      String?             @db.Uuid
+  mode            PracticeSessionMode @default(UNTIMED)
+  platform        Platform            @default(WEB)
+  deviceId        String?             @db.Uuid
+  score           Int?
+  maxScore        Int?
+  percentCorrect  Decimal?            @db.Decimal(5, 2)
+  questionCount   Int                 @default(0)
+  answeredCount   Int                 @default(0)
+  correctCount    Int                 @default(0)
+  durationSeconds Int?
+  startedAt       DateTime            @default(now())
+  completedAt     DateTime?
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mockExam MockExam? @relation(fields: [mockExamId], references: [id], onDelete: SetNull)
+  device   Device?   @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  answers PracticeAnswer[]
+
+  @@index([userId, startedAt(sort: Desc)])
+  @@index([mockExamId])
+  @@index([userId, completedAt])
+  @@index([deletedAt])
+  @@map("practice_sessions")
+}
+
+model PracticeAnswer {
+  id                String    @id @default(uuid()) @db.Uuid
+  practiceSessionId String    @db.Uuid
+  questionId        String    @db.Uuid
+  selectedChoiceIds String[]  @default([])
+  isCorrect         Boolean?
+  pointsEarned      Int       @default(0)
+  timeSpentSeconds  Int?
+  hintUsed          Boolean   @default(false)
+  flagged           Boolean   @default(false)
+  answeredAt        DateTime  @default(now())
+  metadata          Json?
+
+  practiceSession PracticeSession @relation(fields: [practiceSessionId], references: [id], onDelete: Cascade)
+  question        Question        @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([practiceSessionId, questionId])
+  @@index([questionId])
+  @@index([practiceSessionId, isCorrect])
+  @@map("practice_answers")
+}

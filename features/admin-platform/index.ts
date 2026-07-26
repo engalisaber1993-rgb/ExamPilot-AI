@@ -1,0 +1,1 @@
+export { ADMIN_PLATFORM_MODULE, ADMIN_PLATFORM_ROUTE_PREFIX } from "./constants";

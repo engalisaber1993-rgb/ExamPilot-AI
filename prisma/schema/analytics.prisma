@@ -1,0 +1,144 @@
+// ---------------------------------------------------------------------------
+// Analytics — progress, achievements, XP, activity, readiness
+// ---------------------------------------------------------------------------
+
+model Progress {
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String             @db.Uuid
+  entityType        ProgressEntityType
+  entityId          String             @db.Uuid
+  mastery           Int                @default(0)
+  completionPct     Int                @default(0)
+  questionsAnswered Int                @default(0)
+  questionsCorrect  Int                @default(0)
+  timeSpentMinutes  Int                @default(0)
+  lastActivityAt    DateTime?
+  metadata          Json?
+  deletedAt         DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, entityType, entityId])
+  @@index([userId, entityType])
+  @@index([entityType, entityId])
+  @@index([userId, lastActivityAt(sort: Desc)])
+  @@index([userId, mastery(sort: Desc)])
+  @@map("progress")
+}
+
+model Achievement {
+  id              String              @id @default(uuid()) @db.Uuid
+  slug            String              @unique @db.VarChar(128)
+  category        AchievementCategory
+  certificationId String?             @db.Uuid
+  icon            String?             @db.VarChar(64)
+  xpReward        Int                 @default(0)
+  criteria        Json?
+  sortOrder       Int                 @default(0)
+  isActive        Boolean             @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  certification Certification? @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+
+  translations   AchievementTranslation[]
+  userAchievements UserAchievement[]
+
+  @@index([category, isActive])
+  @@index([certificationId])
+  @@map("achievements")
+}
+
+model AchievementTranslation {
+  id            String   @id @default(uuid()) @db.Uuid
+  achievementId String   @db.Uuid
+  locale        Language
+  title         String   @db.VarChar(255)
+  description   String?  @db.Text
+
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([achievementId, locale])
+  @@map("achievement_translations")
+}
+
+model UserAchievement {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  achievementId String    @db.Uuid
+  progress      Int       @default(0)
+  unlockedAt    DateTime?
+  metadata      Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId, unlockedAt(sort: Desc)])
+  @@map("user_achievements")
+}
+
+model XPHistory {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  amount      Int
+  balance     Int
+  source      String   @db.VarChar(64)
+  sourceId    String?  @db.Uuid
+  description String?  @db.VarChar(255)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([source, sourceId])
+  @@map("xp_history")
+}
+
+model DailyActivity {
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @db.Uuid
+  activityDate        DateTime @db.Date
+  studyMinutes        Int      @default(0)
+  practiceMinutes     Int      @default(0)
+  questionsAnswered   Int      @default(0)
+  questionsCorrect    Int      @default(0)
+  mockExamsCompleted  Int      @default(0)
+  flashcardsReviewed  Int      @default(0)
+  xpEarned            Int      @default(0)
+  streakDay           Int      @default(0)
+  metadata            Json?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, activityDate])
+  @@index([userId, activityDate(sort: Desc)])
+  @@map("daily_activities")
+}
+
+model ReadinessScore {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @db.Uuid
+  certificationId String?  @db.Uuid
+  score           Int
+  trend           Int      @default(0)
+  confidence      Decimal? @db.Decimal(5, 2)
+  factors         Json?
+  calculatedAt    DateTime @default(now())
+  metadata        Json?
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, calculatedAt(sort: Desc)])
+  @@index([userId, certificationId, calculatedAt(sort: Desc)])
+  @@map("readiness_scores")
+}

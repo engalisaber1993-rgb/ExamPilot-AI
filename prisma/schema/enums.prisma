@@ -1,0 +1,359 @@
+// ---------------------------------------------------------------------------
+// Global enums
+// ---------------------------------------------------------------------------
+
+enum UserRoleType {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+  SUPER_ADMIN
+  ORG_ADMIN
+  ORG_MEMBER
+  REVIEWER
+  SUPPORT
+}
+
+enum SubscriptionPlan {
+  FREE
+  PREMIUM
+  ENTERPRISE
+  CUSTOM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  EXPIRED
+  PAUSED
+}
+
+enum Language {
+  EN
+  AR
+  FR
+  ES
+  DE
+  PT
+  IT
+  JA
+  KO
+  ZH
+}
+
+enum Theme {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum OrganizationType {
+  INDIVIDUAL
+  EDUCATION
+  ENTERPRISE
+  PARTNER
+  INTERNAL
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  TRIAL
+  SUSPENDED
+  CHURNED
+}
+
+enum ContentStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Visibility {
+  PRIVATE
+  ORGANIZATION
+  PUBLIC
+  MARKETPLACE
+}
+
+enum Platform {
+  WEB
+  IOS
+  ANDROID
+  DESKTOP
+  API
+}
+
+enum DeviceTrustLevel {
+  UNKNOWN
+  TRUSTED
+  REVOKED
+}
+
+enum StudySessionType {
+  READING
+  VIDEO
+  FLASHCARD
+  PRACTICE
+  MOCK_EXAM
+  REVIEW
+  AI_TUTOR
+  CUSTOM
+}
+
+enum PracticeSessionMode {
+  TIMED
+  UNTIMED
+  ADAPTIVE
+  REVIEW
+  TOPIC
+  WEAK_AREA
+}
+
+enum MockExamMode {
+  STANDARD
+  CHALLENGING
+  ADAPTIVE
+  DIAGNOSTIC
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  FILL_BLANK
+  MATCHING
+  CASE_STUDY
+}
+
+enum DifficultyLevel {
+  VERY_EASY
+  EASY
+  MEDIUM
+  HARD
+  VERY_HARD
+  EXPERT
+}
+
+enum AIConversationContext {
+  GENERAL
+  QUESTION
+  TOPIC
+  LESSON
+  MOCK_EXAM
+  STUDY_PLAN
+  WEAK_AREA
+}
+
+enum AIMessageRole {
+  SYSTEM
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum AIRecommendationType {
+  STUDY_TOPIC
+  PRACTICE_SET
+  MOCK_EXAM
+  LESSON
+  FLASHCARD_DECK
+  REVIEW_MISTAKES
+  STUDY_PLAN
+}
+
+enum AIRecommendationStatus {
+  PENDING
+  ACCEPTED
+  DISMISSED
+  EXPIRED
+}
+
+enum BookmarkResourceType {
+  QUESTION
+  LESSON
+  TOPIC
+  COURSE
+  FLASHCARD
+  NOTE
+  MOCK_EXAM
+  PUBLISHED_RESOURCE
+}
+
+enum NoteResourceType {
+  QUESTION
+  LESSON
+  TOPIC
+  CHAPTER
+  COURSE
+  FLASHCARD
+  GENERAL
+}
+
+enum FilePurpose {
+  AVATAR
+  ATTACHMENT
+  LESSON_MEDIA
+  IMPORT
+  EXPORT
+  CERTIFICATE
+  OTHER
+}
+
+enum ContentLibraryType {
+  PERSONAL
+  ORGANIZATION
+  SYSTEM
+  MARKETPLACE
+}
+
+enum ContributionStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum PublishedResourceType {
+  COURSE
+  MOCK_EXAM
+  FLASHCARD_DECK
+  STUDY_GUIDE
+  QUESTION_PACK
+  ARTICLE
+}
+
+enum ProductType {
+  SUBSCRIPTION
+  COURSE
+  MOCK_EXAM_PACK
+  FLASHCARD_DECK
+  BUNDLE
+  ENTERPRISE_SEAT
+  ADDON
+}
+
+enum PurchaseStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN
+  PAID
+  VOID
+  UNCOLLECTIBLE
+}
+
+enum CouponType {
+  PERCENTAGE
+  FIXED_AMOUNT
+  TRIAL_EXTENSION
+}
+
+enum AchievementCategory {
+  STUDY
+  PRACTICE
+  MOCK_EXAM
+  STREAK
+  MASTERY
+  COMMUNITY
+  SPECIAL
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  PUSH
+  SMS
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum AnnouncementAudience {
+  ALL
+  AUTHENTICATED
+  ORGANIZATION
+  INSTRUCTORS
+  ENTERPRISE
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_ON_USER
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum SecurityEventType {
+  SUSPICIOUS_LOGIN
+  PASSWORD_CHANGED
+  MFA_ENABLED
+  MFA_DISABLED
+  DEVICE_REVOKED
+  PERMISSION_ESCALATION
+  DATA_EXPORT
+  ACCOUNT_LOCKED
+  OTHER
+}
+
+enum SecurityEventSeverity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AuditAction {
+  CREATE
+  READ
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  EXPORT
+  IMPORT
+  PUBLISH
+  UNPUBLISH
+  PURCHASE
+  SUBSCRIBE
+  CANCEL
+}
+
+enum ProgressEntityType {
+  TOPIC
+  LESSON
+  CHAPTER
+  COURSE
+  CERTIFICATION
+  FLASHCARD
+  MOCK_EXAM
+}
+
+enum FlashcardReviewRating {
+  AGAIN
+  HARD
+  GOOD
+  EASY
+}

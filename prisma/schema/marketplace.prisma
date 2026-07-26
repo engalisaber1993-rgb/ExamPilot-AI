@@ -1,0 +1,198 @@
+// ---------------------------------------------------------------------------
+// Marketplace — products, purchases, subscriptions, invoices, coupons
+// ---------------------------------------------------------------------------
+
+model Product {
+  id              String      @id @default(uuid()) @db.Uuid
+  type            ProductType
+  slug            String      @unique @db.VarChar(128)
+  status          ContentStatus @default(DRAFT)
+  visibility      Visibility  @default(MARKETPLACE)
+  priceCents      Int         @default(0)
+  currency        String      @default("USD") @db.VarChar(3)
+  certificationId String?     @db.Uuid
+  courseId        String?     @db.Uuid
+  mockExamId      String?     @db.Uuid
+  flashcardDeckId String?     @db.Uuid
+  stripePriceId   String?     @unique @db.VarChar(128)
+  stripeProductId String?     @db.VarChar(128)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  certification Certification? @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+  course        Course?        @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  mockExam      MockExam?      @relation(fields: [mockExamId], references: [id], onDelete: SetNull)
+  flashcardDeck FlashcardDeck? @relation(fields: [flashcardDeckId], references: [id], onDelete: SetNull)
+
+  translations ProductTranslation[]
+  purchases    Purchase[]
+  coupons      CouponProduct[]
+
+  @@index([type, status])
+  @@index([certificationId])
+  @@index([deletedAt])
+  @@map("products")
+}
+
+model ProductTranslation {
+  id          String   @id @default(uuid()) @db.Uuid
+  productId   String   @db.Uuid
+  locale      Language
+  name        String   @db.VarChar(255)
+  description String?  @db.Text
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, locale])
+  @@map("product_translations")
+}
+
+model Subscription {
+  id                   String             @id @default(uuid()) @db.Uuid
+  userId               String             @unique @db.Uuid
+  plan                 SubscriptionPlan   @default(FREE)
+  status               SubscriptionStatus @default(ACTIVE)
+  stripeCustomerId     String?            @unique @db.VarChar(128)
+  stripeSubscriptionId String?            @unique @db.VarChar(128)
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean            @default(false)
+  trialEndsAt          DateTime?
+  metadata             Json?
+  deletedAt            DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invoices Invoice[]
+
+  @@index([status])
+  @@index([plan])
+  @@index([deletedAt])
+  @@map("subscriptions")
+}
+
+model OrganizationSubscription {
+  id                   String             @id @default(uuid()) @db.Uuid
+  organizationId       String             @unique @db.Uuid
+  plan                 SubscriptionPlan   @default(ENTERPRISE)
+  status               SubscriptionStatus @default(ACTIVE)
+  seatCount            Int                @default(1)
+  stripeCustomerId     String?            @unique @db.VarChar(128)
+  stripeSubscriptionId String?            @unique @db.VarChar(128)
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean            @default(false)
+  trialEndsAt          DateTime?
+  metadata             Json?
+  deletedAt            DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoices     Invoice[]
+
+  @@index([status])
+  @@index([plan])
+  @@map("organization_subscriptions")
+}
+
+model Purchase {
+  id              String         @id @default(uuid()) @db.Uuid
+  userId          String         @db.Uuid
+  organizationId  String?        @db.Uuid
+  productId       String         @db.Uuid
+  status          PurchaseStatus @default(PENDING)
+  amountCents     Int
+  currency        String         @default("USD") @db.VarChar(3)
+  couponId        String?        @db.Uuid
+  stripePaymentId String?        @unique @db.VarChar(128)
+  purchasedAt     DateTime?
+  refundedAt      DateTime?
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  product      Product       @relation(fields: [productId], references: [id], onDelete: Restrict)
+  coupon       Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  invoices     Invoice[]
+
+  @@index([userId, purchasedAt(sort: Desc)])
+  @@index([organizationId])
+  @@index([productId])
+  @@index([status])
+  @@map("purchases")
+}
+
+model Invoice {
+  id                       String        @id @default(uuid()) @db.Uuid
+  userId                   String?       @db.Uuid
+  organizationId           String?       @db.Uuid
+  subscriptionId           String?       @db.Uuid
+  organizationSubscriptionId String?     @db.Uuid
+  purchaseId               String?       @db.Uuid
+  status                   InvoiceStatus @default(DRAFT)
+  invoiceNumber            String?       @unique @db.VarChar(64)
+  amountCents              Int
+  taxCents                 Int           @default(0)
+  currency                 String        @default("USD") @db.VarChar(3)
+  stripeInvoiceId          String?       @unique @db.VarChar(128)
+  dueDate                  DateTime?     @db.Date
+  paidAt                   DateTime?
+  pdfUrl                   String?       @db.VarChar(2048)
+  metadata                 Json?
+  deletedAt                DateTime?
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
+
+  organization             Organization?            @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  subscription             Subscription?            @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  organizationSubscription OrganizationSubscription? @relation(fields: [organizationSubscriptionId], references: [id], onDelete: SetNull)
+  purchase                 Purchase?                @relation(fields: [purchaseId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([organizationId])
+  @@index([status])
+  @@index([paidAt(sort: Desc)])
+  @@map("invoices")
+}
+
+model Coupon {
+  id              String     @id @default(uuid()) @db.Uuid
+  code            String     @unique @db.VarChar(64)
+  type            CouponType
+  value           Int
+  currency        String?    @db.VarChar(3)
+  maxRedemptions  Int?
+  redemptionCount Int        @default(0)
+  validFrom       DateTime?
+  validUntil      DateTime?
+  isActive        Boolean    @default(true)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  products  CouponProduct[]
+  purchases Purchase[]
+
+  @@index([isActive, validUntil])
+  @@index([deletedAt])
+  @@map("coupons")
+}
+
+model CouponProduct {
+  couponId  String @db.Uuid
+  productId String @db.Uuid
+
+  coupon  Coupon  @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([couponId, productId])
+  @@map("coupon_products")
+}

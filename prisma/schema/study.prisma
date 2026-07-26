@@ -1,0 +1,226 @@
+// ---------------------------------------------------------------------------
+// Study — flashcards, plans, sessions, notes, bookmarks
+// ---------------------------------------------------------------------------
+
+model FlashcardDeck {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String?       @db.Uuid
+  slug           String        @db.VarChar(128)
+  status         ContentStatus @default(DRAFT)
+  visibility     Visibility    @default(PRIVATE)
+  cardCount      Int           @default(0)
+  metadata       Json?
+  deletedAt      DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  translations FlashcardDeckTranslation[]
+  flashcards   Flashcard[]
+  products     Product[]
+  bookmarks    Bookmark[]
+
+  @@index([userId])
+  @@index([status, visibility])
+  @@index([deletedAt])
+  @@map("flashcard_decks")
+}
+
+model FlashcardDeckTranslation {
+  id              String   @id @default(uuid()) @db.Uuid
+  flashcardDeckId String   @db.Uuid
+  locale          Language
+  title           String   @db.VarChar(255)
+  description     String?  @db.Text
+
+  flashcardDeck FlashcardDeck @relation(fields: [flashcardDeckId], references: [id], onDelete: Cascade)
+
+  @@unique([flashcardDeckId, locale])
+  @@map("flashcard_deck_translations")
+}
+
+model Flashcard {
+  id              String    @id @default(uuid()) @db.Uuid
+  deckId          String    @db.Uuid
+  topicId         String?   @db.Uuid
+  difficultyId    String?   @db.Uuid
+  difficulty      DifficultyLevel @default(MEDIUM)
+  sortOrder       Int       @default(0)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  deck         FlashcardDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  topic        Topic?        @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  difficultyRef Difficulty?  @relation(fields: [difficultyId], references: [id], onDelete: SetNull)
+
+  translations FlashcardTranslation[]
+  progress     FlashcardProgress[]
+  bookmarks    Bookmark[]
+
+  @@index([deckId, sortOrder])
+  @@index([topicId])
+  @@index([deletedAt])
+  @@map("flashcards")
+}
+
+model FlashcardTranslation {
+  id          String   @id @default(uuid()) @db.Uuid
+  flashcardId String   @db.Uuid
+  locale      Language
+  front       String   @db.Text
+  back        String   @db.Text
+
+  flashcard Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+
+  @@unique([flashcardId, locale])
+  @@map("flashcard_translations")
+}
+
+model FlashcardProgress {
+  id              String                 @id @default(uuid()) @db.Uuid
+  userId          String                 @db.Uuid
+  flashcardId     String                 @db.Uuid
+  easeFactor      Decimal                @default(2.5) @db.Decimal(4, 2)
+  intervalDays    Int                    @default(0)
+  repetitions     Int                    @default(0)
+  lastRating      FlashcardReviewRating?
+  nextReviewAt    DateTime?
+  lastReviewedAt  DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flashcard Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, flashcardId])
+  @@index([userId, nextReviewAt])
+  @@map("flashcard_progress")
+}
+
+model StudyPlan {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @db.Uuid
+  certificationId String?   @db.Uuid
+  targetExamDate  DateTime? @db.Date
+  weeklyGoalHours Decimal?  @db.Decimal(4, 1)
+  isActive        Boolean   @default(true)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  certification Certification? @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+
+  items StudyPlanItem[]
+
+  @@index([userId, isActive])
+  @@index([certificationId])
+  @@index([deletedAt])
+  @@map("study_plans")
+}
+
+model StudyPlanItem {
+  id              String    @id @default(uuid()) @db.Uuid
+  studyPlanId     String    @db.Uuid
+  title           String    @db.VarChar(255)
+  resourceType    String?   @db.VarChar(32)
+  resourceId      String?   @db.Uuid
+  durationMinutes Int?
+  scheduledAt     DateTime?
+  completedAt     DateTime?
+  sortOrder       Int       @default(0)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  studyPlan StudyPlan @relation(fields: [studyPlanId], references: [id], onDelete: Cascade)
+
+  @@index([studyPlanId, scheduledAt])
+  @@index([studyPlanId, completedAt])
+  @@map("study_plan_items")
+}
+
+model StudySession {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @db.Uuid
+  type            StudySessionType
+  mockExamId      String?          @db.Uuid
+  platform        Platform         @default(WEB)
+  deviceId        String?          @db.Uuid
+  resourceType    String?          @db.VarChar(32)
+  resourceId      String?          @db.Uuid
+  score           Int?
+  durationMinutes Int?
+  startedAt       DateTime         @default(now())
+  completedAt     DateTime?
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mockExam MockExam? @relation(fields: [mockExamId], references: [id], onDelete: SetNull)
+  device   Device?   @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt(sort: Desc)])
+  @@index([userId, type])
+  @@index([mockExamId])
+  @@index([deletedAt])
+  @@map("study_sessions")
+}
+
+model Note {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId       String           @db.Uuid
+  resourceType NoteResourceType @default(GENERAL)
+  resourceId   String?          @db.Uuid
+  title        String?          @db.VarChar(255)
+  content      String           @db.Text
+  isPinned     Boolean          @default(false)
+  metadata     Json?
+  deletedAt    DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([userId, resourceType, resourceId])
+  @@index([deletedAt])
+  @@map("notes")
+}
+
+model Bookmark {
+  id           String               @id @default(uuid()) @db.Uuid
+  userId       String               @db.Uuid
+  resourceType BookmarkResourceType
+  resourceId   String               @db.Uuid
+  questionId   String?              @db.Uuid
+  lessonId     String?              @db.Uuid
+  topicId      String?              @db.Uuid
+  mockExamId   String?              @db.Uuid
+  flashcardId  String?              @db.Uuid
+  deckId       String?              @db.Uuid
+  label        String?              @db.VarChar(128)
+  metadata     Json?
+  deletedAt    DateTime?
+  createdAt    DateTime             @default(now())
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question  Question?      @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  lesson    Lesson?        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  topic     Topic?         @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  mockExam  MockExam?      @relation(fields: [mockExamId], references: [id], onDelete: Cascade)
+  flashcard Flashcard?     @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  deck      FlashcardDeck? @relation(fields: [deckId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceType, resourceId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([deletedAt])
+  @@map("bookmarks")
+}

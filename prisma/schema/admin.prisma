@@ -1,0 +1,96 @@
+// ---------------------------------------------------------------------------
+// Administration — announcements, support tickets, notifications
+// ---------------------------------------------------------------------------
+
+model Announcement {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String?              @db.Uuid
+  audience       AnnouncementAudience @default(ALL)
+  status         ContentStatus        @default(DRAFT)
+  priority       Int                  @default(0)
+  publishAt      DateTime?
+  expireAt       DateTime?
+  metadata       Json?
+  deletedAt      DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  translations AnnouncementTranslation[]
+
+  @@index([status, publishAt(sort: Desc)])
+  @@index([organizationId])
+  @@index([audience])
+  @@index([deletedAt])
+  @@map("announcements")
+}
+
+model AnnouncementTranslation {
+  id             String   @id @default(uuid()) @db.Uuid
+  announcementId String   @db.Uuid
+  locale         Language
+  title          String   @db.VarChar(255)
+  content        String   @db.Text
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, locale])
+  @@map("announcement_translations")
+}
+
+model SupportTicket {
+  id             String                @id @default(uuid()) @db.Uuid
+  ticketNumber   String                @unique @db.VarChar(32)
+  requesterId    String                @db.Uuid
+  assigneeId     String?               @db.Uuid
+  organizationId String?               @db.Uuid
+  subject        String                @db.VarChar(255)
+  description    String                @db.Text
+  status         SupportTicketStatus   @default(OPEN)
+  priority       SupportTicketPriority @default(MEDIUM)
+  category       String?               @db.VarChar(64)
+  resolvedAt     DateTime?
+  closedAt       DateTime?
+  metadata       Json?
+  deletedAt      DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  requester    User          @relation("SupportTicketRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  assignee     User?         @relation("SupportTicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([requesterId, status])
+  @@index([assigneeId, status])
+  @@index([organizationId])
+  @@index([status, priority])
+  @@index([createdAt(sort: Desc)])
+  @@map("support_tickets")
+}
+
+model Notification {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @db.Uuid
+  channel   NotificationChannel @default(IN_APP)
+  status    NotificationStatus  @default(PENDING)
+  type      String              @db.VarChar(64)
+  title     String              @db.VarChar(255)
+  body      String?             @db.Text
+  actionUrl String?             @db.VarChar(2048)
+  payload   Json?
+  readAt    DateTime?
+  sentAt    DateTime?
+  expiresAt DateTime?
+  deletedAt DateTime?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@index([channel, status])
+  @@index([type])
+  @@map("notifications")
+}

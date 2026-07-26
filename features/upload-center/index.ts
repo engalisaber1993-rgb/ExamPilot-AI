@@ -1,0 +1,73 @@
+/**
+ * Universal Upload Center — feature module barrel.
+ * Backend/service integration point — no UI components.
+ */
+
+export {
+  UPLOAD_FORMAT_LABELS,
+  ACCEPTED_MIME_TYPES,
+  RESOURCE_TIER_LABELS,
+  RESOURCE_VISIBILITY_LABELS,
+  RESOURCE_STATUS_LABELS,
+  RESOURCE_DIFFICULTY_LABELS,
+  PROCESSING_STATUS_LABELS,
+  PIPELINE_STAGE_LABELS,
+  UPLOAD_CENTER_MODULE,
+  UPLOAD_PIPELINE_ORDER,
+} from "./constants";
+
+export type {
+  UploadFormat,
+  ResourceTier,
+  ResourceVisibility,
+  ResourceStatus,
+  ResourceDifficulty,
+  ProcessingStatus,
+  UploadPipelineStage,
+  UploadMetadata,
+  ExtractedMetadata,
+  ResourceMetadata,
+  LearningResourceDescriptor,
+  UploadLearningResource,
+  UploadRequest,
+  UploadInitResult,
+  UploadPipelineResult,
+  UploadPipelineOptions,
+  UploadServiceResult,
+  MetadataExtractionRef,
+  ProcessingQueueModel,
+  StageProgressModel,
+  WorkerPoolConfig,
+  IUploadService,
+  IUploadPipelineService,
+  IUploadEngine,
+  IOcrService,
+  IMetadataExtractionService,
+  IUploadWorkerProcessor,
+  IUploadWorkerPool,
+} from "@/types/upload-center";
+
+export {
+  uploadService,
+  uploadPipelineService,
+  uploadEngine,
+  parserService,
+  ocrService,
+  metadataExtractionService,
+  analysisService,
+  knowledgeGraphService,
+  questionExtractionService,
+  summaryService,
+  flashcardService,
+  mockExamService,
+  translationService,
+  publishingService,
+  virusScanService,
+  validationService,
+  uploadWorkerProcessor,
+  createUploadEngine,
+  createUploadWorkerPool,
+  defaultUploadWorkerPool,
+  SUPPORTED_FORMATS,
+  MAX_UPLOAD_SIZE_BYTES,
+} from "@/services/upload-center";

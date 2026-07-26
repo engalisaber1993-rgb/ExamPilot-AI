@@ -1,0 +1,48 @@
+/**
+ * Enterprise Billing Platform — service result types.
+ */
+
+/** Generic service result discriminated union. */
+export type BillingServiceResult<T> =
+  | { success: true; data: T }
+  | { success: false; error: BillingServiceError };
+
+/** Standard service error. */
+export type BillingServiceError = {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+};
+
+/** Common error codes across billing services. */
+export const BillingErrorCode = {
+  NOT_FOUND: "NOT_FOUND",
+  VALIDATION_FAILED: "VALIDATION_FAILED",
+  DUPLICATE: "DUPLICATE",
+  INSUFFICIENT_BALANCE: "INSUFFICIENT_BALANCE",
+  INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
+  PAYMENT_FAILED: "PAYMENT_FAILED",
+  PROVIDER_NOT_FOUND: "PROVIDER_NOT_FOUND",
+  PROVIDER_ERROR: "PROVIDER_ERROR",
+  SUBSCRIPTION_NOT_ACTIVE: "SUBSCRIPTION_NOT_ACTIVE",
+  SUBSCRIPTION_ALREADY_CANCELED: "SUBSCRIPTION_ALREADY_CANCELED",
+  SUBSCRIPTION_ALREADY_PAUSED: "SUBSCRIPTION_ALREADY_PAUSED",
+  SUBSCRIPTION_NOT_PAUSED: "SUBSCRIPTION_NOT_PAUSED",
+  PLAN_NOT_FOUND: "PLAN_NOT_FOUND",
+  COUPON_EXPIRED: "COUPON_EXPIRED",
+  COUPON_EXHAUSTED: "COUPON_EXHAUSTED",
+  COUPON_INVALID: "COUPON_INVALID",
+  INVOICE_ALREADY_PAID: "INVOICE_ALREADY_PAID",
+  INVOICE_VOID: "INVOICE_VOID",
+  REFUND_EXCEEDS_PAYMENT: "REFUND_EXCEEDS_PAYMENT",
+  SEAT_LIMIT_EXCEEDED: "SEAT_LIMIT_EXCEEDED",
+  LICENSE_REVOKED: "LICENSE_REVOKED",
+  CONTRACT_EXPIRED: "CONTRACT_EXPIRED",
+  TRIAL_NOT_ELIGIBLE: "TRIAL_NOT_ELIGIBLE",
+  USAGE_LIMIT_EXCEEDED: "USAGE_LIMIT_EXCEEDED",
+  STORE_ERROR: "STORE_ERROR",
+  NOT_IMPLEMENTED: "NOT_IMPLEMENTED",
+} as const;
+
+export type BillingErrorCode =
+  (typeof BillingErrorCode)[keyof typeof BillingErrorCode];

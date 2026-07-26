@@ -1,0 +1,85 @@
+// ---------------------------------------------------------------------------
+// Platform — typed entity persistence for enterprise modules
+// ---------------------------------------------------------------------------
+
+enum PlatformModule {
+  BILLING
+  COMMUNITY
+  MARKETPLACE
+  ENTERPRISE_AI_MARKETPLACE
+  ADMIN
+  PRODUCTION
+  ONBOARDING
+  AI_PROCESSING
+  AI_TUTOR
+  CERTIFICATION_MGMT
+  LEARNING_WORKFLOW
+  QUESTION_ENGINE
+  UPLOAD_CENTER
+}
+
+model PlatformEntity {
+  id         String         @id @default(uuid()) @db.Uuid
+  module     PlatformModule
+  entityType String         @db.VarChar(64)
+  entityId   String         @db.VarChar(128)
+  ownerId    String?        @db.VarChar(128)
+  parentId   String?        @db.VarChar(128)
+  slug       String?        @db.VarChar(255)
+  status     String?        @db.VarChar(64)
+  lookupKey  String?        @db.VarChar(255)
+  payload    Json
+  deletedAt  DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([module, entityType, entityId])
+  @@index([module, entityType])
+  @@index([module, entityType, ownerId])
+  @@index([module, entityType, parentId])
+  @@index([module, entityType, slug])
+  @@index([module, entityType, status])
+  @@index([module, entityType, lookupKey])
+  @@index([deletedAt])
+  @@map("platform_entities")
+}
+
+model StoredBlob {
+  id         String   @id @default(uuid()) @db.Uuid
+  storageKey String   @unique @db.VarChar(1024)
+  data       Bytes
+  checksum   String?  @db.VarChar(128)
+  mimeType   String?  @db.VarChar(128)
+  sizeBytes  BigInt   @default(0)
+  metadata   Json?
+  deletedAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([deletedAt])
+  @@map("stored_blobs")
+}
+
+model JobQueueEntry {
+  id          String    @id @default(uuid()) @db.Uuid
+  queueName   String    @db.VarChar(64)
+  jobId       String    @db.VarChar(128)
+  status      String    @db.VarChar(32)
+  priority    Int       @default(0)
+  payload     Json
+  result      Json?
+  error       String?   @db.Text
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3)
+  scheduledAt DateTime  @default(now())
+  startedAt   DateTime?
+  completedAt DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([queueName, jobId])
+  @@index([queueName, status, priority, scheduledAt])
+  @@index([deletedAt])
+  @@map("job_queue_entries")
+}

@@ -1,0 +1,217 @@
+// ---------------------------------------------------------------------------
+// Questions — bank, choices, explanations, hints, tags, difficulty
+// ---------------------------------------------------------------------------
+
+model Difficulty {
+  id        String          @id @default(uuid()) @db.Uuid
+  slug      String          @unique @db.VarChar(64)
+  level     DifficultyLevel
+  score     Int             @default(0)
+  color     String?         @db.VarChar(16)
+  sortOrder Int             @default(0)
+  isActive  Boolean         @default(true)
+  deletedAt DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  translations DifficultyTranslation[]
+  questions    Question[]
+  flashcards   Flashcard[]
+
+  @@index([level])
+  @@index([isActive, deletedAt])
+  @@map("difficulties")
+}
+
+model DifficultyTranslation {
+  id           String   @id @default(uuid()) @db.Uuid
+  difficultyId String   @db.Uuid
+  locale       Language
+  label        String   @db.VarChar(64)
+  description  String?  @db.Text
+
+  difficulty Difficulty @relation(fields: [difficultyId], references: [id], onDelete: Cascade)
+
+  @@unique([difficultyId, locale])
+  @@map("difficulty_translations")
+}
+
+model Question {
+  id             String          @id @default(uuid()) @db.Uuid
+  topicId        String          @db.Uuid
+  difficultyId   String?         @db.Uuid
+  type           QuestionType    @default(SINGLE_CHOICE)
+  difficulty     DifficultyLevel @default(MEDIUM)
+  status         ContentStatus   @default(DRAFT)
+  points         Int             @default(1)
+  timeLimitSec   Int?
+  version        Int             @default(1)
+  sourceRef      String?         @db.VarChar(128)
+  metadata       Json?
+  deletedAt      DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  topic      Topic       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  difficultyRef Difficulty? @relation(fields: [difficultyId], references: [id], onDelete: SetNull)
+
+  translations       QuestionTranslation[]
+  choices            Choice[]
+  explanations       Explanation[]
+  hints              Hint[]
+  questionTags       QuestionTag[]
+  mockExamQuestions  MockExamQuestion[]
+  practiceAnswers    PracticeAnswer[]
+  bookmarks          Bookmark[]
+
+  @@index([topicId, status, deletedAt])
+  @@index([difficulty])
+  @@index([difficultyId])
+  @@index([type])
+  @@index([deletedAt])
+  @@map("questions")
+}
+
+model QuestionTranslation {
+  id         String   @id @default(uuid()) @db.Uuid
+  questionId String   @db.Uuid
+  locale     Language
+  stem       String   @db.Text
+  context    String?  @db.Text
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, locale])
+  @@index([locale])
+  @@map("question_translations")
+}
+
+model Choice {
+  id         String  @id @default(uuid()) @db.Uuid
+  questionId String  @db.Uuid
+  sortOrder  Int     @default(0)
+  isCorrect  Boolean @default(false)
+  metadata   Json?
+  deletedAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  translations ChoiceTranslation[]
+
+  @@index([questionId, sortOrder])
+  @@index([questionId, isCorrect])
+  @@map("choices")
+}
+
+model ChoiceTranslation {
+  id       String   @id @default(uuid()) @db.Uuid
+  choiceId String   @db.Uuid
+  locale   Language
+  text     String   @db.Text
+
+  choice Choice @relation(fields: [choiceId], references: [id], onDelete: Cascade)
+
+  @@unique([choiceId, locale])
+  @@map("choice_translations")
+}
+
+model Explanation {
+  id         String   @id @default(uuid()) @db.Uuid
+  questionId String   @db.Uuid
+  sortOrder  Int      @default(0)
+  deletedAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  translations ExplanationTranslation[]
+
+  @@index([questionId, sortOrder])
+  @@map("explanations")
+}
+
+model ExplanationTranslation {
+  id            String   @id @default(uuid()) @db.Uuid
+  explanationId String   @db.Uuid
+  locale        Language
+  content       String   @db.Text
+
+  explanation Explanation @relation(fields: [explanationId], references: [id], onDelete: Cascade)
+
+  @@unique([explanationId, locale])
+  @@map("explanation_translations")
+}
+
+model Hint {
+  id         String   @id @default(uuid()) @db.Uuid
+  questionId String   @db.Uuid
+  sortOrder  Int      @default(0)
+  deletedAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  translations HintTranslation[]
+
+  @@index([questionId, sortOrder])
+  @@map("hints")
+}
+
+model HintTranslation {
+  id     String   @id @default(uuid()) @db.Uuid
+  hintId String   @db.Uuid
+  locale Language
+  text   String   @db.Text
+
+  hint Hint @relation(fields: [hintId], references: [id], onDelete: Cascade)
+
+  @@unique([hintId, locale])
+  @@map("hint_translations")
+}
+
+model QuestionTag {
+  id         String   @id @default(uuid()) @db.Uuid
+  questionId String   @db.Uuid
+  tagId      String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, tagId])
+  @@index([tagId])
+  @@map("question_tags")
+}
+
+model Tag {
+  id        String    @id @default(uuid()) @db.Uuid
+  slug      String    @unique @db.VarChar(128)
+  category  String?   @db.VarChar(64)
+  color     String?   @db.VarChar(16)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  translations TagTranslation[]
+  questionTags QuestionTag[]
+
+  @@index([category])
+  @@index([deletedAt])
+  @@map("tags")
+}
+
+model TagTranslation {
+  id     String   @id @default(uuid()) @db.Uuid
+  tagId  String   @db.Uuid
+  locale Language
+  name   String   @db.VarChar(128)
+
+  tag Tag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([tagId, locale])
+  @@map("tag_translations")
+}

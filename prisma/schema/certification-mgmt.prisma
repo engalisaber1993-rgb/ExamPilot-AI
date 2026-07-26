@@ -1,0 +1,251 @@
+// ---------------------------------------------------------------------------
+// Certification Management — providers, programs, domains, blueprints
+// ---------------------------------------------------------------------------
+
+model CertProvider {
+  id          String        @id @default(uuid()) @db.Uuid
+  code        String        @unique @db.VarChar(64)
+  slug        String        @unique @db.VarChar(128)
+  name        String        @db.VarChar(255)
+  description String?       @db.Text
+  website     String?       @db.VarChar(512)
+  logoUrl     String?
+  status      ContentStatus @default(PUBLISHED)
+  metadata    Json?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  programs CertProgram[]
+
+  @@index([status])
+  @@index([deletedAt])
+  @@map("cert_providers")
+}
+
+model CertProgram {
+  id          String        @id @default(uuid()) @db.Uuid
+  providerId  String        @db.Uuid
+  code        String        @db.VarChar(64)
+  slug        String        @db.VarChar(128)
+  name        String        @db.VarChar(255)
+  description String?       @db.Text
+  status      ContentStatus @default(PUBLISHED)
+  metadata    Json?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  provider       CertProvider       @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  certifications CertProgramCert[]
+  domains        CertDomain[]
+
+  @@unique([providerId, code])
+  @@unique([providerId, slug])
+  @@index([providerId, status])
+  @@index([deletedAt])
+  @@map("cert_programs")
+}
+
+model CertProgramCert {
+  id              String        @id @default(uuid()) @db.Uuid
+  programId       String        @db.Uuid
+  certificationId String?       @db.Uuid
+  code            String        @db.VarChar(64)
+  slug            String        @db.VarChar(128)
+  name            String        @db.VarChar(255)
+  description     String?       @db.Text
+  status          ContentStatus @default(PUBLISHED)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  program       CertProgram    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  certification Certification? @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+  blueprints    CertExamBlueprint[]
+  examVersions  CertExamVersion[]
+  paths         CertLearningPath[]
+
+  @@unique([programId, code])
+  @@unique([programId, slug])
+  @@index([programId, status])
+  @@index([certificationId])
+  @@index([deletedAt])
+  @@map("cert_program_certifications")
+}
+
+model CertDomain {
+  id          String        @id @default(uuid()) @db.Uuid
+  programId   String        @db.Uuid
+  code        String        @db.VarChar(64)
+  slug        String        @db.VarChar(128)
+  name        String        @db.VarChar(255)
+  description String?       @db.Text
+  weight      Decimal?      @db.Decimal(5, 2)
+  sortOrder   Int           @default(0)
+  status      ContentStatus @default(PUBLISHED)
+  metadata    Json?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  program CertProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  topics  CertMgmtTopic[]
+
+  @@unique([programId, code])
+  @@unique([programId, slug])
+  @@index([programId, sortOrder])
+  @@index([deletedAt])
+  @@map("cert_domains")
+}
+
+model CertMgmtTopic {
+  id          String        @id @default(uuid()) @db.Uuid
+  domainId    String        @db.Uuid
+  code        String        @db.VarChar(64)
+  slug        String        @db.VarChar(128)
+  name        String        @db.VarChar(255)
+  description String?       @db.Text
+  weight      Decimal?      @db.Decimal(5, 2)
+  sortOrder   Int           @default(0)
+  status      ContentStatus @default(PUBLISHED)
+  metadata    Json?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  domain  CertDomain    @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  lessons CertMgmtLesson[]
+
+  @@unique([domainId, code])
+  @@unique([domainId, slug])
+  @@index([domainId, sortOrder])
+  @@index([deletedAt])
+  @@map("cert_mgmt_topics")
+}
+
+model CertMgmtLesson {
+  id              String        @id @default(uuid()) @db.Uuid
+  topicId         String        @db.Uuid
+  code            String        @db.VarChar(64)
+  slug            String        @db.VarChar(128)
+  title           String        @db.VarChar(255)
+  content         String?       @db.Text
+  durationMinutes Int?
+  sortOrder       Int           @default(0)
+  status          ContentStatus @default(PUBLISHED)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  topic CertMgmtTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([topicId, code])
+  @@unique([topicId, slug])
+  @@index([topicId, sortOrder])
+  @@index([deletedAt])
+  @@map("cert_mgmt_lessons")
+}
+
+model CertExamBlueprint {
+  id              String        @id @default(uuid()) @db.Uuid
+  certificationId String        @db.Uuid
+  code            String        @db.VarChar(64)
+  slug            String        @db.VarChar(128)
+  name            String        @db.VarChar(255)
+  description     String?       @db.Text
+  questionCount   Int           @default(0)
+  durationMinutes Int?
+  passingScore    Int?
+  status          ContentStatus @default(PUBLISHED)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  certification CertProgramCert @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+
+  @@unique([certificationId, code])
+  @@index([certificationId, status])
+  @@index([deletedAt])
+  @@map("cert_exam_blueprints")
+}
+
+model CertExamVersion {
+  id              String        @id @default(uuid()) @db.Uuid
+  certificationId String        @db.Uuid
+  version         String        @db.VarChar(32)
+  effectiveFrom   DateTime?     @db.Date
+  effectiveTo     DateTime?     @db.Date
+  status          ContentStatus @default(PUBLISHED)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  certification CertProgramCert @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+
+  @@unique([certificationId, version])
+  @@index([certificationId, status])
+  @@index([deletedAt])
+  @@map("cert_exam_versions")
+}
+
+model CertLearningPath {
+  id              String        @id @default(uuid()) @db.Uuid
+  certificationId String        @db.Uuid
+  code            String        @db.VarChar(64)
+  slug            String        @db.VarChar(128)
+  name            String        @db.VarChar(255)
+  description     String?       @db.Text
+  estimatedHours  Decimal?      @db.Decimal(6, 2)
+  status          ContentStatus @default(PUBLISHED)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  certification CertProgramCert @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+
+  @@unique([certificationId, code])
+  @@index([certificationId, status])
+  @@index([deletedAt])
+  @@map("cert_learning_paths")
+}
+
+model CertPrerequisite {
+  id              String   @id @default(uuid()) @db.Uuid
+  certificationId String   @db.Uuid
+  requiredCertId  String?  @db.Uuid
+  title           String   @db.VarChar(255)
+  description     String?  @db.Text
+  isMandatory     Boolean  @default(true)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([certificationId])
+  @@index([deletedAt])
+  @@map("cert_prerequisites")
+}
+
+model CertLearningOutcome {
+  id              String   @id @default(uuid()) @db.Uuid
+  certificationId String   @db.Uuid
+  code            String   @db.VarChar(64)
+  title           String   @db.VarChar(255)
+  description     String?  @db.Text
+  bloomLevel      String?  @db.VarChar(32)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([certificationId, code])
+  @@index([certificationId])
+  @@index([deletedAt])
+  @@map("cert_learning_outcomes")
+}

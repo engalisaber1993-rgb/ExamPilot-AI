@@ -1,0 +1,40 @@
+// ---------------------------------------------------------------------------
+// Enrollments — user certification and course enrollments
+// ---------------------------------------------------------------------------
+
+enum EnrollmentStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  COMPLETED
+  EXPIRED
+  CANCELED
+}
+
+model Enrollment {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @db.Uuid
+  certificationId String?          @db.Uuid
+  courseId        String?          @db.Uuid
+  status          EnrollmentStatus @default(ACTIVE)
+  enrolledAt      DateTime         @default(now())
+  startedAt       DateTime?
+  completedAt     DateTime?
+  expiresAt       DateTime?
+  progressPct     Int              @default(0)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  certification Certification? @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+  course        Course?        @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([certificationId])
+  @@index([courseId])
+  @@index([userId, certificationId])
+  @@index([deletedAt])
+  @@map("enrollments")
+}

@@ -1,0 +1,210 @@
+// ---------------------------------------------------------------------------
+// Learning — certification content hierarchy
+// ---------------------------------------------------------------------------
+
+model Certification {
+  id          String        @id @default(uuid()) @db.Uuid
+  slug        String        @unique @db.VarChar(128)
+  code        String?       @db.VarChar(32)
+  status      ContentStatus @default(DRAFT)
+  visibility  Visibility    @default(PUBLIC)
+  sortOrder   Int           @default(0)
+  iconUrl     String?
+  metadata    Json?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  translations CertificationTranslation[]
+  courses      Course[]
+  profiles     Profile[]
+  mockExams    MockExam[]
+  achievements Achievement[]
+  products     Product[]
+  studyPlans   StudyPlan[]
+  enrollments  Enrollment[]
+  programCerts CertProgramCert[]
+
+  @@index([status, visibility])
+  @@index([deletedAt])
+  @@map("certifications")
+}
+
+model CertificationTranslation {
+  id              String   @id @default(uuid()) @db.Uuid
+  certificationId String   @db.Uuid
+  locale          Language
+  name            String   @db.VarChar(255)
+  shortName       String?  @db.VarChar(64)
+  description     String?  @db.Text
+  overview        String?  @db.Text
+
+  certification Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+
+  @@unique([certificationId, locale])
+  @@index([locale])
+  @@map("certification_translations")
+}
+
+model Course {
+  id              String        @id @default(uuid()) @db.Uuid
+  certificationId String        @db.Uuid
+  organizationId  String?       @db.Uuid
+  instructorId    String?       @db.Uuid
+  slug            String        @db.VarChar(128)
+  status          ContentStatus @default(DRAFT)
+  visibility      Visibility    @default(PUBLIC)
+  sortOrder       Int           @default(0)
+  estimatedHours  Decimal?      @db.Decimal(6, 2)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  certification Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+  organization  Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  instructor    User?         @relation("CourseInstructor", fields: [instructorId], references: [id], onDelete: SetNull)
+
+  translations CourseTranslation[]
+  chapters     Chapter[]
+  products     Product[]
+  enrollments  Enrollment[]
+
+  @@unique([certificationId, slug])
+  @@index([certificationId, status])
+  @@index([organizationId])
+  @@index([instructorId])
+  @@index([deletedAt])
+  @@map("courses")
+}
+
+model CourseTranslation {
+  id          String   @id @default(uuid()) @db.Uuid
+  courseId    String   @db.Uuid
+  locale      Language
+  title       String   @db.VarChar(255)
+  description String?  @db.Text
+  summary     String?  @db.Text
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, locale])
+  @@index([locale])
+  @@map("course_translations")
+}
+
+model Chapter {
+  id          String        @id @default(uuid()) @db.Uuid
+  courseId    String        @db.Uuid
+  slug        String        @db.VarChar(128)
+  status      ContentStatus @default(DRAFT)
+  sortOrder   Int           @default(0)
+  metadata    Json?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  translations ChapterTranslation[]
+  lessons      Lesson[]
+
+  @@unique([courseId, slug])
+  @@index([courseId, sortOrder])
+  @@index([deletedAt])
+  @@map("chapters")
+}
+
+model ChapterTranslation {
+  id          String   @id @default(uuid()) @db.Uuid
+  chapterId   String   @db.Uuid
+  locale      Language
+  title       String   @db.VarChar(255)
+  description String?  @db.Text
+
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@unique([chapterId, locale])
+  @@index([locale])
+  @@map("chapter_translations")
+}
+
+model Lesson {
+  id            String        @id @default(uuid()) @db.Uuid
+  chapterId     String        @db.Uuid
+  slug          String        @db.VarChar(128)
+  status        ContentStatus @default(DRAFT)
+  sortOrder     Int           @default(0)
+  durationMinutes Int?
+  contentType   String?       @db.VarChar(32)
+  metadata      Json?
+  deletedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  translations LessonTranslation[]
+  topics       Topic[]
+  bookmarks    Bookmark[]
+
+  @@unique([chapterId, slug])
+  @@index([chapterId, sortOrder])
+  @@index([deletedAt])
+  @@map("lessons")
+}
+
+model LessonTranslation {
+  id          String   @id @default(uuid()) @db.Uuid
+  lessonId    String   @db.Uuid
+  locale      Language
+  title       String   @db.VarChar(255)
+  content     String?  @db.Text
+  summary     String?  @db.Text
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, locale])
+  @@index([locale])
+  @@map("lesson_translations")
+}
+
+model Topic {
+  id              String        @id @default(uuid()) @db.Uuid
+  lessonId        String?       @db.Uuid
+  slug            String        @db.VarChar(128)
+  status          ContentStatus @default(DRAFT)
+  sortOrder       Int           @default(0)
+  weight          Decimal?      @db.Decimal(5, 2)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  lesson Lesson? @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+
+  translations TopicTranslation[]
+  questions    Question[]
+  flashcards   Flashcard[]
+  weakAreas    WeakArea[]
+  bookmarks    Bookmark[]
+
+  @@index([lessonId, sortOrder])
+  @@index([slug])
+  @@index([deletedAt])
+  @@map("topics")
+}
+
+model TopicTranslation {
+  id          String   @id @default(uuid()) @db.Uuid
+  topicId     String   @db.Uuid
+  locale      Language
+  name        String   @db.VarChar(255)
+  description String?  @db.Text
+
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([topicId, locale])
+  @@index([locale])
+  @@map("topic_translations")
+}

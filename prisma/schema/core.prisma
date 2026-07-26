@@ -1,0 +1,338 @@
+// ---------------------------------------------------------------------------
+// Core — Identity, tenancy, RBAC
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  email         String    @unique @db.VarChar(320)
+  emailVerified DateTime?
+  passwordHash  String?
+  name          String?   @db.VarChar(255)
+  image         String?
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts     Account[]
+  sessions     Session[]
+  profile      Profile?
+  subscription Subscription?
+  userRoles    UserRole[]
+  devices      Device[]
+
+  organizationMemberships OrganizationMember[]
+  teamMemberships         TeamMember[]
+
+  // Learning & practice
+  practiceSessions  PracticeSession[]
+  studySessions     StudySession[]
+  studyPlans        StudyPlan[]
+  flashcardDecks    FlashcardDeck[]
+  flashcardProgress FlashcardProgress[]
+  notes             Note[]
+  bookmarks         Bookmark[]
+
+  // AI
+  aiConversations   AIConversation[]
+  aiRecommendations AIRecommendation[]
+  weakAreas         WeakArea[]
+
+  // Content
+  uploadedFiles            UploadedFile[]
+  contentLibraries         ContentLibrary[]
+  communityContributions   CommunityContribution[]
+  publishedResources       PublishedResource[]       @relation("PublishedResourceAuthor")
+
+  // Marketplace
+  purchases Purchase[]
+
+  // Analytics
+  progressRecords   Progress[]
+  achievements      UserAchievement[]
+  xpHistory         XPHistory[]
+  dailyActivities   DailyActivity[]
+  readinessScores   ReadinessScore[]
+
+  // Identity tokens & MFA
+  refreshTokens            RefreshToken[]
+  passwordResetTokens      PasswordResetToken[]
+  emailVerificationTokens  EmailVerificationToken[]
+  mfaCredentials           MfaCredential[]
+
+  // Security & admin
+  loginAttempts     LoginAttempt[]
+  auditLogs         AuditLog[]          @relation("AuditLogActor")
+  securityEvents    SecurityEvent[]
+  notifications     Notification[]
+  supportTickets    SupportTicket[]     @relation("SupportTicketRequester")
+  assignedTickets   SupportTicket[]     @relation("SupportTicketAssignee")
+
+  // Instructor relations
+  instructedCourses Course[] @relation("CourseInstructor")
+
+  enrollments Enrollment[]
+
+  @@index([email])
+  @@index([isActive, deletedAt])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(uuid()) @db.Uuid
+  userId            String  @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String    @id @default(uuid()) @db.Uuid
+  sessionToken String    @unique
+  userId       String    @db.Uuid
+  expires      DateTime
+  ipAddress    String?   @db.VarChar(45)
+  userAgent    String?   @db.Text
+  platform     Platform  @default(WEB)
+  deviceId     String?   @db.Uuid
+  lastActiveAt DateTime  @default(now())
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device        Device?        @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  refreshTokens RefreshToken[]
+
+  @@index([userId])
+  @@index([deviceId])
+  @@index([expires])
+  @@index([userId, lastActiveAt(sort: Desc)])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Profile {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @unique @db.Uuid
+  avatarInitials  String?   @db.VarChar(2)
+  language        Language  @default(EN)
+  theme           Theme     @default(SYSTEM)
+  certificationId String?   @db.Uuid
+  examDate        DateTime? @db.Date
+  timezone        String?   @db.VarChar(64)
+  bio             String?   @db.Text
+  phone           String?   @db.VarChar(32)
+  countryCode     String?   @db.VarChar(2)
+  locale          String?   @db.VarChar(10)
+  memberSince     DateTime  @default(now())
+  onboardingDone  Boolean   @default(false)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  certification Certification? @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+
+  @@index([certificationId])
+  @@index([deletedAt])
+  @@map("profiles")
+}
+
+// ---------------------------------------------------------------------------
+// RBAC — platform-wide and organization-scoped roles
+// ---------------------------------------------------------------------------
+
+model Role {
+  id             String        @id @default(uuid()) @db.Uuid
+  slug           String        @db.VarChar(64)
+  type           UserRoleType
+  displayName    String        @db.VarChar(128)
+  description    String?       @db.Text
+  isSystem       Boolean       @default(false)
+  organizationId String?       @db.Uuid
+  deletedAt      DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization      Organization?      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rolePermissions   RolePermission[]
+  userRoles         UserRole[]
+  organizationMembers OrganizationMember[]
+  teamMembers       TeamMember[]
+
+  @@unique([organizationId, slug])
+  @@index([type])
+  @@index([organizationId])
+  @@index([deletedAt])
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique @db.VarChar(128)
+  name        String   @db.VarChar(128)
+  description String?  @db.Text
+  resource    String   @db.VarChar(64)
+  action      String   @db.VarChar(64)
+  isSystem    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  rolePermissions RolePermission[]
+
+  @@unique([resource, action])
+  @@index([resource])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String   @db.Uuid
+  permissionId String   @db.Uuid
+  grantedAt    DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId         String   @db.Uuid
+  roleId         String   @db.Uuid
+  organizationId String?  @db.Uuid
+  assignedAt     DateTime @default(now())
+  assignedBy     String?  @db.Uuid
+  expiresAt      DateTime?
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role          @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([organizationId])
+  @@index([userId, organizationId])
+  @@map("user_roles")
+}
+
+// ---------------------------------------------------------------------------
+// Organizations & teams — enterprise multi-tenancy
+// ---------------------------------------------------------------------------
+
+model Organization {
+  id           String             @id @default(uuid()) @db.Uuid
+  name         String             @db.VarChar(255)
+  slug         String             @unique @db.VarChar(128)
+  type         OrganizationType   @default(ENTERPRISE)
+  status       OrganizationStatus @default(ACTIVE)
+  logoUrl      String?
+  website      String?            @db.VarChar(512)
+  billingEmail String?            @db.VarChar(320)
+  maxSeats     Int?
+  settings     Json?
+  metadata     Json?
+  isActive     Boolean            @default(true)
+  deletedAt    DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  members              OrganizationMember[]
+  teams                Team[]
+  roles                Role[]
+  userRoles            UserRole[]
+  subscription         OrganizationSubscription?
+  contentLibraries     ContentLibrary[]
+  courses              Course[]
+  announcements        Announcement[]
+  supportTickets       SupportTicket[]
+  purchases            Purchase[]
+  invoices             Invoice[]
+
+  @@index([status])
+  @@index([type])
+  @@index([deletedAt])
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  userId         String    @db.Uuid
+  roleId         String?   @db.Uuid
+  title          String?   @db.VarChar(128)
+  department     String?   @db.VarChar(128)
+  isPrimary      Boolean   @default(false)
+  invitedAt      DateTime?
+  joinedAt       DateTime  @default(now())
+  leftAt         DateTime?
+  deletedAt      DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role?        @relation(fields: [roleId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([organizationId, deletedAt])
+  @@map("organization_members")
+}
+
+model Team {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  name           String    @db.VarChar(255)
+  slug           String    @db.VarChar(128)
+  description    String?   @db.Text
+  metadata       Json?
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members      TeamMember[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, deletedAt])
+  @@map("teams")
+}
+
+model TeamMember {
+  id       String    @id @default(uuid()) @db.Uuid
+  teamId   String    @db.Uuid
+  userId   String    @db.Uuid
+  roleId   String?   @db.Uuid
+  joinedAt DateTime  @default(now())
+  leftAt   DateTime?
+  deletedAt DateTime?
+
+  team Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@map("team_members")
+}

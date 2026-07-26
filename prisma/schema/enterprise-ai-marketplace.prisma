@@ -1,0 +1,394 @@
+// ---------------------------------------------------------------------------
+// Enterprise AI Marketplace — relational models for AI-ranked marketplace
+// ---------------------------------------------------------------------------
+
+enum EamProductKind {
+  COURSE
+  PDF_BOOK
+  STUDY_GUIDE
+  NOTES
+  FLASHCARDS
+  QUESTION_BANK
+  MOCK_EXAM
+  AI_TUTOR
+  AI_MENTOR
+  AI_COACH
+  STUDY_PLAN
+  PROMPT_PACK
+  CERTIFICATION_BUNDLE
+  TEMPLATE
+  VIDEO_COURSE
+  AUDIO_LESSON
+  COMMUNITY_COLLECTION
+}
+
+enum EamSellerKind {
+  STUDENT
+  INSTRUCTOR
+  TRAINING_CENTER
+  UNIVERSITY
+  ENTERPRISE
+  PUBLISHER
+  OFFICIAL_EXAMPILOT
+}
+
+enum EamPricingModel {
+  FREE
+  PAID
+  SUBSCRIPTION
+  ONE_TIME
+  RENTAL
+  BUNDLE
+  ENTERPRISE_LICENSE
+}
+
+enum EamListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  PUBLISHED
+  REJECTED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum EamModerationAction {
+  APPROVE
+  REJECT
+  FEATURE
+  UNFEATURE
+  SUSPEND
+  FLAG_FRAUD
+}
+
+enum EamLicenseStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  PENDING
+}
+
+enum EamWithdrawalStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model EamSeller {
+  id              String       @id @default(uuid()) @db.Uuid
+  userId          String?      @db.Uuid
+  organizationId  String?      @db.Uuid
+  sellerKind      EamSellerKind
+  displayName     String       @db.VarChar(255)
+  slug            String       @unique @db.VarChar(128)
+  bio             String?      @db.Text
+  avatarUrl       String?      @db.VarChar(2048)
+  bannerUrl       String?      @db.VarChar(2048)
+  isVerified      Boolean      @default(false)
+  isActive        Boolean      @default(true)
+  followerCount   Int          @default(0)
+  totalProducts   Int          @default(0)
+  totalSales      Int          @default(0)
+  totalRevenueCents Int        @default(0)
+  averageRating   Float        @default(0)
+  revenueSharePct Float        @default(70)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  listings     EamListing[]
+  withdrawals  EamWithdrawal[]
+
+  @@index([userId])
+  @@index([organizationId])
+  @@index([sellerKind, isActive])
+  @@index([deletedAt])
+  @@map("eam_sellers")
+}
+
+model EamListing {
+  id                  String           @id @default(uuid()) @db.Uuid
+  sellerId            String           @db.Uuid
+  productKind         EamProductKind
+  pricingModel        EamPricingModel
+  status              EamListingStatus @default(DRAFT)
+  slug                String           @unique @db.VarChar(128)
+  title               String           @db.VarChar(512)
+  description         String?          @db.Text
+  shortDescription    String?          @db.VarChar(512)
+  priceCents          Int              @default(0)
+  compareAtPriceCents Int?
+  currency            String           @default("USD") @db.VarChar(3)
+  rentalDays          Int?
+  isFeatured          Boolean          @default(false)
+  isOfficial          Boolean          @default(false)
+  currentVersionId    String?          @db.Uuid
+  certificationIds    String[]         @default([])
+  categoryIds         String[]         @default([])
+  tagIds              String[]         @default([])
+  qualityScore        Float?
+  difficultyScore     Float?
+  readabilityScore    Float?
+  coverageScore       Float?
+  popularityScore     Float?
+  successScore        Float?
+  averageRating       Float            @default(0)
+  reviewCount         Int              @default(0)
+  downloadCount       Int              @default(0)
+  purchaseCount       Int              @default(0)
+  wishlistCount       Int              @default(0)
+  aiSummary           String?          @db.Text
+  aiDescription       String?          @db.Text
+  aiPreview           String?          @db.Text
+  aiTags              String[]         @default([])
+  aiKeywords          String[]         @default([])
+  recommendedAudience String[]         @default([])
+  publishedAt         DateTime?
+  metadata            Json?
+  deletedAt           DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  seller   EamSeller          @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  versions EamListingVersion[]
+  aiScores EamAiScoreSnapshot[]
+
+  @@index([sellerId])
+  @@index([productKind, status])
+  @@index([pricingModel])
+  @@index([status, isFeatured])
+  @@index([qualityScore(sort: Desc)])
+  @@index([popularityScore(sort: Desc)])
+  @@index([publishedAt(sort: Desc)])
+  @@index([deletedAt])
+  @@map("eam_listings")
+}
+
+model EamListingVersion {
+  id            String    @id @default(uuid()) @db.Uuid
+  listingId     String    @db.Uuid
+  versionNumber String    @db.VarChar(32)
+  changelog     String?   @db.Text
+  contentRef    Json?
+  isCurrent     Boolean   @default(false)
+  publishedAt   DateTime?
+  metadata      Json?
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  listing EamListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, versionNumber])
+  @@index([listingId, isCurrent])
+  @@index([deletedAt])
+  @@map("eam_listing_versions")
+}
+
+model EamAiScoreSnapshot {
+  id                  String   @id @default(uuid()) @db.Uuid
+  listingId           String   @db.Uuid
+  qualityScore        Float
+  difficultyScore     Float
+  readabilityScore    Float
+  coverageScore       Float
+  popularityScore     Float
+  successScore        Float
+  recommendedAudience String[] @default([])
+  aiTags              String[] @default([])
+  aiKeywords          String[] @default([])
+  aiSummary           String?  @db.Text
+  aiDescription       String?  @db.Text
+  aiPreview           String?  @db.Text
+  generatedAt         DateTime @default(now())
+  metadata            Json?
+
+  listing EamListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, generatedAt(sort: Desc)])
+  @@map("eam_ai_score_snapshots")
+}
+
+model EamWishlistEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  listingId String   @db.Uuid
+  addedAt   DateTime @default(now())
+
+  @@unique([userId, listingId])
+  @@index([userId, addedAt(sort: Desc)])
+  @@map("eam_wishlist_entries")
+}
+
+model EamCompareEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  listingId String   @db.Uuid
+  addedAt   DateTime @default(now())
+
+  @@unique([userId, listingId])
+  @@index([userId])
+  @@map("eam_compare_entries")
+}
+
+model EamRecentlyViewed {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  listingId String   @db.Uuid
+  viewedAt  DateTime @default(now())
+
+  @@unique([userId, listingId])
+  @@index([userId, viewedAt(sort: Desc)])
+  @@map("eam_recently_viewed")
+}
+
+model EamLibraryEntry {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  listingId   String    @db.Uuid
+  purchaseId  String?   @db.Uuid
+  licenseId   String?   @db.Uuid
+  progressPct Float     @default(0)
+  lastAccessAt DateTime?
+  acquiredAt  DateTime  @default(now())
+  metadata    Json?
+
+  @@unique([userId, listingId])
+  @@index([userId, lastAccessAt(sort: Desc)])
+  @@map("eam_library_entries")
+}
+
+model EamEnterpriseLicense {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @db.Uuid
+  listingId      String          @db.Uuid
+  licenseKey     String          @unique @db.VarChar(128)
+  status         EamLicenseStatus @default(ACTIVE)
+  seatLimit      Int             @default(1)
+  activatedSeats Int             @default(0)
+  purchasedBy    String          @db.Uuid
+  expiresAt      DateTime?
+  metadata       Json?
+  deletedAt      DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  assignments EamContentAssignment[]
+
+  @@index([organizationId])
+  @@index([listingId])
+  @@index([status])
+  @@map("eam_enterprise_licenses")
+}
+
+model EamContentAssignment {
+  id             String    @id @default(uuid()) @db.Uuid
+  licenseId      String    @db.Uuid
+  userId         String    @db.Uuid
+  assignedBy     String    @db.Uuid
+  completionPct  Float     @default(0)
+  completedAt    DateTime?
+  assignedAt     DateTime  @default(now())
+  metadata       Json?
+
+  license EamEnterpriseLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@unique([licenseId, userId])
+  @@index([userId])
+  @@map("eam_content_assignments")
+}
+
+model EamModerationRecord {
+  id          String              @id @default(uuid()) @db.Uuid
+  listingId   String              @db.Uuid
+  action      EamModerationAction
+  moderatorId String              @db.Uuid
+  reason      String?             @db.Text
+  notes       String?             @db.Text
+  metadata    Json?
+  createdAt   DateTime            @default(now())
+
+  @@index([listingId, createdAt(sort: Desc)])
+  @@index([moderatorId])
+  @@map("eam_moderation_records")
+}
+
+model EamCopyrightReport {
+  id          String   @id @default(uuid()) @db.Uuid
+  listingId   String   @db.Uuid
+  reporterId  String   @db.Uuid
+  description String   @db.Text
+  evidence    String[] @default([])
+  status      String   @default("pending") @db.VarChar(32)
+  resolvedBy  String?  @db.Uuid
+  resolvedAt  DateTime?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([listingId])
+  @@index([status])
+  @@map("eam_copyright_reports")
+}
+
+model EamAffiliateRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  affiliateId    String   @db.Uuid
+  listingId      String   @db.Uuid
+  referralCode   String   @unique @db.VarChar(64)
+  clickCount     Int      @default(0)
+  conversionCount Int    @default(0)
+  commissionCents Int     @default(0)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([affiliateId])
+  @@index([listingId])
+  @@map("eam_affiliate_records")
+}
+
+model EamWithdrawal {
+  id          String              @id @default(uuid()) @db.Uuid
+  sellerId    String              @db.Uuid
+  amountCents Int
+  currency    String              @default("USD") @db.VarChar(3)
+  status      EamWithdrawalStatus @default(PENDING)
+  method      String?             @db.VarChar(64)
+  reference   String?             @db.VarChar(255)
+  processedAt DateTime?
+  metadata    Json?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  seller EamSeller @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+
+  @@index([sellerId, status])
+  @@map("eam_withdrawals")
+}
+
+model EamCoupon {
+  id              String    @id @default(uuid()) @db.Uuid
+  code            String    @unique @db.VarChar(64)
+  discountType    String    @db.VarChar(32)
+  discountValue   Int
+  currency        String?   @db.VarChar(3)
+  maxRedemptions  Int?
+  redemptionCount Int       @default(0)
+  validFrom       DateTime?
+  validUntil      DateTime?
+  listingIds      String[]  @default([])
+  sellerId        String?   @db.Uuid
+  isActive        Boolean   @default(true)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([code, isActive])
+  @@index([sellerId])
+  @@map("eam_coupons")
+}

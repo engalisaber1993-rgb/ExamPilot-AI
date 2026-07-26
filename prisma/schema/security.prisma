@@ -1,0 +1,101 @@
+// ---------------------------------------------------------------------------
+// Security — login attempts, audit logs, devices, security events
+// ---------------------------------------------------------------------------
+
+model LoginAttempt {
+  id            String   @id @default(uuid()) @db.Uuid
+  email         String   @db.VarChar(320)
+  userId        String?  @db.Uuid
+  ipAddress     String?  @db.VarChar(45)
+  userAgent     String?  @db.Text
+  platform      Platform @default(WEB)
+  success       Boolean
+  failureReason String?  @db.VarChar(128)
+  attemptedAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([email, attemptedAt(sort: Desc)])
+  @@index([userId, attemptedAt(sort: Desc)])
+  @@index([ipAddress, attemptedAt(sort: Desc)])
+  @@index([success, attemptedAt(sort: Desc)])
+  @@map("login_attempts")
+}
+
+model AuditLog {
+  id             String      @id @default(uuid()) @db.Uuid
+  actorId        String?     @db.Uuid
+  action         AuditAction
+  resourceType   String      @db.VarChar(64)
+  resourceId     String?     @db.Uuid
+  organizationId String?     @db.Uuid
+  ipAddress      String?     @db.VarChar(45)
+  userAgent      String?     @db.Text
+  platform       Platform    @default(WEB)
+  changes        Json?
+  metadata       Json?
+  createdAt      DateTime    @default(now())
+
+  actor User? @relation("AuditLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([resourceType, resourceId])
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+model Device {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @db.Uuid
+  platform        Platform
+  deviceName      String?          @db.VarChar(128)
+  deviceModel     String?          @db.VarChar(128)
+  osVersion       String?          @db.VarChar(64)
+  appVersion      String?          @db.VarChar(32)
+  pushToken       String?          @db.VarChar(512)
+  pushEnabled     Boolean          @default(true)
+  trustLevel      DeviceTrustLevel @default(UNKNOWN)
+  fingerprint     String?          @db.VarChar(256)
+  lastSeenAt      DateTime         @default(now())
+  lastIpAddress   String?          @db.VarChar(45)
+  revokedAt       DateTime?
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions         Session[]
+  practiceSessions PracticeSession[]
+  studySessions    StudySession[]
+  aiConversations  AIConversation[]
+
+  @@index([userId, lastSeenAt(sort: Desc)])
+  @@index([userId, platform])
+  @@index([pushToken])
+  @@index([fingerprint])
+  @@index([deletedAt])
+  @@map("devices")
+}
+
+model SecurityEvent {
+  id          String                @id @default(uuid()) @db.Uuid
+  userId      String?               @db.Uuid
+  type        SecurityEventType
+  severity    SecurityEventSeverity @default(INFO)
+  title       String                @db.VarChar(255)
+  description String?               @db.Text
+  ipAddress   String?               @db.VarChar(45)
+  deviceId    String?               @db.Uuid
+  resolvedAt  DateTime?
+  metadata    Json?
+  createdAt   DateTime              @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([type, severity])
+  @@index([severity, createdAt(sort: Desc)])
+  @@map("security_events")
+}
